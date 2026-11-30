@@ -1,0 +1,1397 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DukaanVaani Pro — Hidden PIN, Voice Email/SMS & Auto-Clear</title>
+  <style>
+    :root {
+      --bg-1: #0f172a;
+      --bg-2: #1e1b4b;
+      --card: rgba(30, 41, 59, 0.85);
+      --card-border: rgba(148, 163, 184, 0.22);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #f97316;
+      --accent-2: #fb923c;
+      --green: #22c55e;
+      --red: #ef4444;
+      --blue: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      width: 100%;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      color: var(--text);
+      background: radial-gradient(circle at top left, #312e81 0%, var(--bg-1) 45%, #090d16 100%);
+      overflow-x: hidden;
+      padding: 24px;
+      animation: fadeInApp 0.55s ease-out;
+    }
+
+    @keyframes fadeInApp {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes cardSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(16px) scale(0.99);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    @keyframes pulseRing {
+      0% {
+        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.65);
+      }
+
+      70% {
+        box-shadow: 0 0 0 18px rgba(239, 68, 68, 0);
+      }
+
+      100% {
+        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
+      }
+    }
+
+    @keyframes popIn {
+      from {
+        opacity: 0;
+        transform: scale(0.92);
+      }
+
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 1440px;
+      min-height: calc(100vh - 48px);
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding: 18px 24px;
+      border-radius: 20px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid var(--card-border);
+      backdrop-filter: blur(14px);
+    }
+
+    .brand h1 {
+      font-size: clamp(1.5rem, 2.5vw, 2.2rem);
+      letter-spacing: 0.5px;
+      background: linear-gradient(90deg, #fb923c, #facc15, #38bdf8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand p {
+      color: var(--muted);
+      font-size: 0.92rem;
+      margin-top: 2px;
+    }
+
+    .top-stats {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .stat-pill {
+      padding: 10px 16px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--card-border);
+      font-weight: 600;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .stat-pill:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent-2);
+    }
+
+    .main-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 400px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 1024px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 22px;
+      padding: 22px;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35);
+      animation: cardSlideUp 0.45s ease both;
+    }
+
+    .panel h2 {
+      font-size: 1.15rem;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 11px 16px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+      color: #fff;
+      transition: transform 0.16s ease, filter 0.2s ease, box-shadow 0.2s ease;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.06);
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-voice {
+      width: 100%;
+      padding: 16px;
+      font-size: 1.05rem;
+      background: linear-gradient(135deg, var(--accent), #ea580c);
+      box-shadow: 0 10px 25px rgba(249, 115, 22, 0.35);
+    }
+
+    .btn-voice.listening {
+      background: linear-gradient(135deg, var(--red), #b91c1c);
+      animation: pulseRing 1.4s infinite;
+    }
+
+    .btn-green {
+      background: linear-gradient(135deg, #22c55e, #15803d);
+    }
+
+    .btn-red {
+      background: linear-gradient(135deg, #ef4444, #b91c1c);
+    }
+
+    .btn-blue {
+      background: linear-gradient(135deg, #38bdf8, #0284c7);
+      color: #061322;
+    }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--card-border);
+      color: var(--text);
+    }
+
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    input,
+    select {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--card-border);
+      background: rgba(15, 23, 42, 0.78);
+      color: var(--text);
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    input:focus,
+    select:focus {
+      border-color: var(--accent-2);
+      box-shadow: 0 0 0 3px rgba(251, 146, 60, 0.2);
+    }
+
+    .toggle-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--card-border);
+      margin-top: 12px;
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: rgba(2, 6, 23, 0.7);
+      padding: 4px;
+      border-radius: 10px;
+      gap: 4px;
+    }
+
+    .seg-btn {
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .seg-btn.active-add {
+      background: var(--green);
+      color: #fff;
+    }
+
+    .seg-btn.active-sub {
+      background: var(--red);
+      color: #fff;
+    }
+
+    .seg-btn.active-tab {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .status-banner {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(249, 115, 22, 0.14);
+      border-left: 4px solid var(--accent);
+      font-size: 0.9rem;
+      line-height: 1.45;
+    }
+
+    .accounts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 16px;
+      margin-top: 14px;
+    }
+
+    .account-card {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: transform 0.22s ease, border-color 0.22s ease;
+      animation: cardSlideUp 0.35s ease both;
+    }
+
+    .account-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(251, 146, 60, 0.55);
+    }
+
+    .account-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .account-name {
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .balance-badge {
+      font-size: 1.05rem;
+      font-weight: 800;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(34, 197, 94, 0.15);
+      color: #4ade80;
+      border: 1px solid rgba(74, 222, 128, 0.35);
+    }
+
+    .balance-badge.has-udhar {
+      background: rgba(249, 115, 22, 0.18);
+      color: #fb923c;
+      border-color: rgba(251, 146, 60, 0.4);
+    }
+
+    .quick-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .quick-row input {
+      padding: 9px 11px;
+      font-size: 0.88rem;
+      flex: 1;
+      min-width: 150px;
+    }
+
+    .history-box {
+      max-height: 150px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-right: 4px;
+    }
+
+    .log-item {
+      font-size: 0.82rem;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .log-top {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 700;
+      gap: 10px;
+    }
+
+    .log-meta {
+      color: var(--muted);
+      font-size: 0.74rem;
+    }
+
+    .reminder-tag {
+      color: #facc15;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .alert-fired {
+      border-color: #22c55e;
+      background: rgba(34, 197, 94, 0.12);
+    }
+
+    .review-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.05);
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 410px;
+      background: #1e293b;
+      border: 1px solid rgba(251, 146, 60, 0.45);
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.6);
+      animation: popIn 0.22s ease-out;
+    }
+
+    .modal-card h3 {
+      font-size: 1.15rem;
+      margin-bottom: 6px;
+    }
+
+    .modal-card p {
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+
+    .modal-error {
+      color: #f87171;
+      font-size: 0.82rem;
+      font-weight: 600;
+      min-height: 18px;
+      margin-top: 6px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      background: #1e293b;
+      color: #fff;
+      border: 1px solid var(--accent-2);
+      padding: 12px 18px;
+      border-radius: 14px;
+      font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      transform: translateY(14px);
+      transition: all 0.25s ease;
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app-shell">
+    <header>
+      <div class="brand">
+        <h1>DukaanVaani Pro</h1>
+        <p>Full-Screen Voice Khata, Hidden PIN Security & Timed Reminders</p>
+      </div>
+      <div class="top-stats">
+        <div class="stat-pill" id="totalUdharStat">Total Udhar: ₹0</div>
+        <div class="stat-pill" id="accountCountStat">Accounts: 0</div>
+        <button class="btn btn-ghost" style="padding: 10px 14px;" onclick="openPinSettingsModal()">🔒 PIN Settings
+          (Hidden)</button>
+        <div class="stat-pill" id="clockStat">--:--</div>
+      </div>
+    </header>
+
+    <div class="main-grid">
+      <!-- Left Column -->
+      <div style="display: flex; flex-direction: column; gap: 20px;">
+        <section class="panel">
+          <h2>Voice & Command Console</h2>
+          <button id="pttBtn" class="btn btn-voice">Hold to Speak (Push-to-Talk)</button>
+
+          <div class="toggle-bar">
+            <span style="font-size: 0.85rem; font-weight: 700;">Entry Mode Toggle:</span>
+            <div class="segmented">
+              <button id="modeAddBtn" class="seg-btn active-add" onclick="setGlobalMode('add')">+ Add / Udhar</button>
+              <button id="modeSubBtn" class="seg-btn" onclick="setGlobalMode('sub')">- Subtract / Paid</button>
+            </div>
+          </div>
+
+          <div class="input-group">
+            <input id="cmdInput" type="text" placeholder='Try: "10 second remind me for Rs 10 of Ramesh account"' />
+            <input id="reminderInput" type="text"
+              placeholder="Optional Email ID or Phone No. (e.g. name@mail.com or +9198...)" />
+            <button class="btn btn-blue" onclick="runTypedCommand()">Execute Command</button>
+          </div>
+
+          <div id="statusBox" class="status-banner">
+            Ready. Speak or type to create an account, update one account, or set a timed reminder.
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2>Create New Account</h2>
+          <div class="input-group" style="margin-top: 0;">
+            <input id="newAccountName" type="text" placeholder="Enter customer name (e.g. Jiya)" />
+            <input id="newAccountInitial" type="number" placeholder="Opening Udhar ₹ (optional, default 0)" min="0" />
+            <input id="newAccountReminder" type="text" placeholder="Note / reminder with time (optional)" />
+            <button class="btn btn-green" onclick="createAccountFromForm()">+ Create Account</button>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2>
+            <span>Needs Review Queue</span>
+            <span id="reviewBadge" class="stat-pill" style="padding: 4px 10px; font-size: 0.8rem;">0</span>
+          </h2>
+          <div id="reviewList"></div>
+        </section>
+      </div>
+
+      <!-- Right Column -->
+      <section class="panel" style="min-height: 75vh;">
+        <div
+          style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px;">
+          <h2 style="margin-bottom: 0;">Customer Accounts & Timed Reminders</h2>
+          <div class="segmented">
+            <button id="tabAccountsBtn" class="seg-btn active-tab" onclick="setViewTab('accounts')">Accounts</button>
+            <button id="tabRemindersBtn" class="seg-btn" onclick="setViewTab('reminders')">Reminders & Timestamps (<span
+                id="activeRemCount">0</span>)</button>
+          </div>
+        </div>
+
+        <div id="accountsView" class="accounts-grid"></div>
+        <div id="remindersView" style="display: none; margin-top: 14px;"></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Hidden PIN Modal -->
+  <div id="pinModal" class="modal-backdrop">
+    <div class="modal-card">
+      <h3 id="pinModalTitle">PIN Verification</h3>
+      <p id="pinModalDesc">Enter your hidden shopkeeper PIN to continue.</p>
+      <input id="pinModalInput" type="password" maxlength="8" placeholder="Enter PIN" />
+      <input id="pinNewInput" type="password" maxlength="8" placeholder="Enter New PIN (only for changing PIN)"
+        style="display: none; margin-top: 10px;" />
+      <div id="pinModalError" class="modal-error"></div>
+      <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 10px;">
+        <button class="btn btn-ghost" onclick="closePinModal()">Cancel</button>
+        <button class="btn btn-blue" onclick="submitPinModal()">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const STORAGE_KEY = "dukaanvaani_fullscreen_v6";
+    const STOP_WORDS = new Set([
+      "ka", "ki", "ke", "ko", "se", "me", "mein", "the", "a", "an", "to", "for", "of", "in",
+      "account", "khata", "delete", "remove", "mitao", "hatao", "kar", "do", "banao", "bana",
+      "create", "make", "new", "add", "subtract", "minus", "less", "deduct", "udhar", "sugar",
+      "remind", "reminder", "second", "seconds", "minute", "minutes", "baad", "mujhe", "kya", "baki", "hai", "rs", "rupees"
+    ]);
+
+    let globalMode = "add";
+    let activeTab = "accounts";
+    const accountModes = {};
+    const pendingReminderConfirm = {};
+    let pendingPinCallback = null;
+    let pinModalMode = "verify";
+
+    let state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
+      pin: "1234",
+      customers: {
+        Ramesh: { balance: 10, logs: [] },
+        Rahul: { balance: 40, logs: [] }
+      },
+      reminders: [],
+      needsReview: []
+    };
+
+    if (!state.pin) state.pin = "1234";
+    if (!Array.isArray(state.reminders)) state.reminders = [];
+    if (!Array.isArray(state.needsReview)) state.needsReview = [];
+
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      render();
+    }
+
+    function clearCommandInputs() {
+      const cmdEl = document.getElementById("cmdInput");
+      const remEl = document.getElementById("reminderInput");
+      if (cmdEl) cmdEl.value = "";
+      if (remEl) remEl.value = "";
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove("show"), 3200);
+    }
+
+    function speak(msg) {
+      document.getElementById("statusBox").textContent = "Assistant: " + msg;
+      showToast(msg);
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(msg);
+        u.lang = "en-IN";
+        window.speechSynthesis.speak(u);
+      }
+    }
+
+    function formatNow() {
+      const now = new Date();
+      return {
+        date: now.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }),
+        time: now.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true })
+      };
+    }
+
+    function normalizeName(raw) {
+      if (!raw) return "";
+      const cleaned = raw.trim().replace(/[^a-zA-Z]/g, "");
+      if (!cleaned || cleaned.length < 2) return "";
+      if (STOP_WORDS.has(cleaned.toLowerCase())) return "";
+      return cleaned.charAt(0).toUpperCase() + cleaned.slice(1).toLowerCase();
+    }
+
+    function extractTargetName(text) {
+      const patterns = [
+        /\b([a-zA-Z]{2,})\s+(?:ka|ke|ki|ko)\s+(?:account|khata)\b/i,
+        /\b([a-zA-Z]{2,})(?:'s)?\s+(?:account|khata)\b/i,
+        /(?:to|for|in|of)\s+([a-zA-Z]{2,})(?:'s)?\s+(?:account|khata)?\b/i,
+        /\b([a-zA-Z]{2,})\s+(?:ko|ke)\b/i
+      ];
+
+      for (const p of patterns) {
+        const m = text.match(p);
+        if (m && m[1]) {
+          const valid = normalizeName(m[1]);
+          if (valid) return valid;
+        }
+      }
+
+      const words = text.split(/\s+/);
+      for (const w of words) {
+        const candidate = normalizeName(w);
+        if (candidate && state.customers[candidate]) return candidate;
+      }
+
+      return "";
+    }
+
+    function ensureCustomer(name) {
+      if (!state.customers[name]) {
+        state.customers[name] = { balance: 0, logs: [] };
+      }
+      if (!accountModes[name]) {
+        accountModes[name] = globalMode;
+      }
+    }
+
+    function parseContactHint(contactText) {
+      const raw = (contactText || "").trim();
+      const emailMatch = raw.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
+      const phoneMatch = raw.match(/\+?\d[\d\s-]{7,14}\d/);
+      return {
+        email: emailMatch ? emailMatch[0] : "",
+        phone: phoneMatch ? phoneMatch[0].replace(/\s+/g, "") : ""
+      };
+    }
+
+    function scheduleReminder(rawName, delaySeconds, messageText, contactHint = "") {
+      const name = normalizeName(rawName);
+      const sec = Math.max(1, Number(delaySeconds) || 30);
+      const stamp = formatNow();
+      const parsed = parseContactHint(contactHint);
+      const targetBal = name && state.customers[name] ? state.customers[name].balance : null;
+      const alertText = name
+        ? (targetBal !== null
+          ? `Reminder for ${name}: ${name}'s pending udhar is ₹${targetBal}.`
+          : `Reminder for ${name}: Account not found yet (₹0).`)
+        : `Reminder: ${messageText}`;
+
+      const remObj = {
+        id: Date.now() + Math.random(),
+        customer: name || "General",
+        delaySeconds: sec,
+        triggerAt: Date.now() + sec * 1000,
+        createdDate: stamp.date,
+        createdTime: stamp.time,
+        alertText,
+        email: parsed.email,
+        phone: parsed.phone,
+        dispatchedLog: "",
+        triggered: false
+      };
+
+      state.reminders.unshift(remObj);
+      save();
+      speak(`Reminder set for ${sec} seconds: ${alertText}`);
+    }
+
+    function stageReminderContact(id) {
+      const safeId = String(id).replace(/[^a-zA-Z0-9_]/g, "_");
+      const emailEl = document.getElementById("remEmail_" + safeId);
+      const phoneEl = document.getElementById("remPhone_" + safeId);
+      const rem = state.reminders.find(r => String(r.id) === String(id));
+      if (!rem) return;
+
+      const emailVal = emailEl ? emailEl.value.trim() : "";
+      const phoneVal = phoneEl ? phoneEl.value.trim() : "";
+
+      if (!emailVal && !phoneVal) {
+        speak("Please enter or speak an Email ID or Phone Number first.");
+        return;
+      }
+
+      pendingReminderConfirm[id] = { email: emailVal, phone: phoneVal };
+      renderRemindersSection();
+      speak("Please click Confirm & Send to confirm this reminder.");
+    }
+
+    function confirmAndSendReminder(id) {
+      const staged = pendingReminderConfirm[id];
+      const rem = state.reminders.find(r => String(r.id) === String(id));
+      if (!rem || !staged) return;
+
+      rem.email = staged.email;
+      rem.phone = staged.phone;
+
+      const via = [];
+      if (rem.email) via.push(`Email: ${rem.email}`);
+      if (rem.phone) via.push(`SMS: ${rem.phone}`);
+
+      rem.dispatchedLog = `Confirmed via ${via.join(" & ")} (Connect backend/API for auto-delivery)`;
+      delete pendingReminderConfirm[id];
+      save();
+
+      // Clear email & phone text boxes immediately after confirmation
+      const safeId = String(id).replace(/[^a-zA-Z0-9_]/g, "_");
+      const emailEl = document.getElementById("remEmail_" + safeId);
+      const phoneEl = document.getElementById("remPhone_" + safeId);
+      if (emailEl) emailEl.value = "";
+      if (phoneEl) phoneEl.value = "";
+
+      speak(`Confirmed! Reminder logged via ${via.join(" and ")}.`);
+    }
+
+    function cancelStagedReminder(id) {
+      delete pendingReminderConfirm[id];
+      renderRemindersSection();
+    }
+
+    function listenForContactInput(id, fieldKind) {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        speak("Speech recognition is not supported in this browser.");
+        return;
+      }
+      const safeId = String(id).replace(/[^a-zA-Z0-9_]/g, "_");
+      const targetInput = document.getElementById((fieldKind === "email" ? "remEmail_" : "remPhone_") + safeId);
+      if (!targetInput) return;
+
+      const rec = new SpeechRec();
+      rec.lang = "en-IN";
+      rec.interimResults = false;
+      showToast(`Listening for ${fieldKind === "email" ? "Email ID" : "Phone No."}...`);
+
+      rec.onresult = (e) => {
+        let heard = e.results[0][0].transcript.trim();
+        if (fieldKind === "email") {
+          heard = heard
+            .toLowerCase()
+            .replace(/\s+at\s+/g, "@")
+            .replace(/\s+dot\s+/g, ".")
+            .replace(/\s+/g, "");
+        } else {
+          heard = heard.replace(/[^\d+]/g, "");
+        }
+        targetInput.value = heard;
+        showToast(`Filled ${fieldKind === "email" ? "Email" : "Phone"}: ${heard}`);
+      };
+
+      rec.start();
+    }
+
+    function triggerDueReminders() {
+      const now = Date.now();
+      let changed = false;
+
+      state.reminders.forEach(r => {
+        if (!r.triggered && now >= r.triggerAt) {
+          r.triggered = true;
+          changed = true;
+          const liveBal = r.customer !== "General" && state.customers[r.customer]
+            ? state.customers[r.customer].balance
+            : null;
+          const finalMsg = liveBal !== null
+            ? `Time up! ${r.customer}'s pending udhar is ₹${liveBal}.`
+            : r.alertText;
+
+          speak(finalMsg);
+          setViewTab("reminders");
+        }
+      });
+
+      if (changed) save();
+    }
+
+    function requestPin(title, desc, onSuccess) {
+      pinModalMode = "verify";
+      pendingPinCallback = onSuccess;
+      document.getElementById("pinModalTitle").textContent = title;
+      document.getElementById("pinModalDesc").textContent = desc;
+      document.getElementById("pinModalInput").value = "";
+      document.getElementById("pinNewInput").style.display = "none";
+      document.getElementById("pinModalError").textContent = "";
+      document.getElementById("pinModal").classList.add("open");
+      setTimeout(() => document.getElementById("pinModalInput").focus(), 50);
+    }
+
+    function openPinSettingsModal() {
+      pinModalMode = "change";
+      pendingPinCallback = null;
+      document.getElementById("pinModalTitle").textContent = "Change Hidden Shopkeeper PIN";
+      document.getElementById("pinModalDesc").textContent = "Your PIN stays hidden. Enter current PIN and a new PIN.";
+      document.getElementById("pinModalInput").value = "";
+      document.getElementById("pinNewInput").value = "";
+      document.getElementById("pinNewInput").style.display = "block";
+      document.getElementById("pinModalError").textContent = "";
+      document.getElementById("pinModal").classList.add("open");
+      setTimeout(() => document.getElementById("pinModalInput").focus(), 50);
+    }
+
+    function closePinModal() {
+      document.getElementById("pinModal").classList.remove("open");
+      pendingPinCallback = null;
+    }
+
+    function submitPinModal() {
+      const entered = document.getElementById("pinModalInput").value.trim();
+      const errEl = document.getElementById("pinModalError");
+
+      if (pinModalMode === "change") {
+        const nextPin = document.getElementById("pinNewInput").value.trim();
+        if (entered !== state.pin) {
+          errEl.textContent = "Current PIN is incorrect.";
+          return;
+        }
+        if (nextPin.length < 4) {
+          errEl.textContent = "New PIN must be at least 4 characters.";
+          return;
+        }
+        state.pin = nextPin;
+        save();
+        closePinModal();
+        speak("Hidden PIN updated successfully.");
+        return;
+      }
+
+      if (entered !== state.pin) {
+        errEl.textContent = "Wrong PIN! Try again.";
+        return;
+      }
+
+      const cb = pendingPinCallback;
+      closePinModal();
+      if (typeof cb === "function") cb();
+    }
+
+    function deleteCustomerAccount(rawName) {
+      const name = normalizeName(rawName);
+      if (!name || !state.customers[name]) {
+        speak(`Account for "${rawName}" was not found.`);
+        return false;
+      }
+
+      requestPin(
+        `Delete ${name}'s Account`,
+        `Enter your hidden PIN to permanently delete ${name}'s account.`,
+        () => {
+          delete state.customers[name];
+          delete accountModes[name];
+          save();
+          speak(`Deleted ${name}'s account.`);
+        }
+      );
+      return true;
+    }
+
+    function setGlobalMode(mode) {
+      globalMode = mode;
+      document.getElementById("modeAddBtn").className = "seg-btn" + (mode === "add" ? " active-add" : "");
+      document.getElementById("modeSubBtn").className = "seg-btn" + (mode === "sub" ? " active-sub" : "");
+      showToast("Global mode: " + (mode === "add" ? "Add / Udhar (+)" : "Subtract / Paid (-)"));
+    }
+
+    function setCustomerMode(name, mode) {
+      accountModes[name] = mode;
+      render();
+    }
+
+    function setViewTab(tab) {
+      activeTab = tab;
+      document.getElementById("tabAccountsBtn").className = "seg-btn" + (tab === "accounts" ? " active-tab" : "");
+      document.getElementById("tabRemindersBtn").className = "seg-btn" + (tab === "reminders" ? " active-tab" : "");
+      document.getElementById("accountsView").style.display = tab === "accounts" ? "grid" : "none";
+      document.getElementById("remindersView").style.display = tab === "reminders" ? "block" : "none";
+      render();
+    }
+
+    function createAccount(rawName, initialAmount = 0, reminderText = "") {
+      const name = normalizeName(rawName);
+      if (!name) {
+        speak("Please specify a valid person's name to create an account.");
+        return false;
+      }
+      const alreadyExists = Boolean(state.customers[name]);
+      ensureCustomer(name);
+      const amt = Number(initialAmount) || 0;
+      const stamp = formatNow();
+
+      if (amt > 0) {
+        state.customers[name].balance += amt;
+        state.customers[name].logs.unshift({
+          id: Date.now() + Math.random(),
+          action: "add",
+          amount: amt,
+          detail: "Opening Udhar",
+          note: reminderText || `Added on ${stamp.date} at ${stamp.time}`,
+          date: stamp.date,
+          time: stamp.time
+        });
+      } else if (!alreadyExists) {
+        state.customers[name].logs.unshift({
+          id: Date.now() + Math.random(),
+          action: "created",
+          amount: 0,
+          detail: "New account created",
+          note: `Created on ${stamp.date} at ${stamp.time}`,
+          date: stamp.date,
+          time: stamp.time
+        });
+      }
+
+      save();
+      speak(alreadyExists ? `${name}'s account already exists.` : `Created new account for ${name}.`);
+      return true;
+    }
+
+    function createAccountFromForm() {
+      const nameEl = document.getElementById("newAccountName");
+      const amtEl = document.getElementById("newAccountInitial");
+      const remEl = document.getElementById("newAccountReminder");
+      createAccount(nameEl.value, amtEl.value, remEl.value.trim());
+      nameEl.value = "";
+      amtEl.value = "";
+      remEl.value = "";
+    }
+
+    function applyAmountToSingleCustomer(rawName, amount, actionType, detailText, customNote = "") {
+      const name = normalizeName(rawName);
+      const num = Math.abs(Number(amount) || 0);
+      if (!name || num <= 0) return false;
+
+      ensureCustomer(name);
+      const stamp = formatNow();
+
+      if (actionType === "sub") {
+        state.customers[name].balance = Math.max(0, state.customers[name].balance - num);
+      } else {
+        state.customers[name].balance += num;
+      }
+
+      state.customers[name].logs.unshift({
+        id: Date.now() + Math.random(),
+        action: actionType,
+        amount: num,
+        detail: detailText || (actionType === "sub" ? "Subtracted / Paid" : "Udhar Added"),
+        note: customNote.trim() || `Recorded on ${stamp.date} at ${stamp.time}`,
+        date: stamp.date,
+        time: stamp.time
+      });
+
+      save();
+      const verb = actionType === "sub" ? "subtracted from" : "added to";
+      speak(`₹${num} ${verb} ${name}'s account only. Current balance: ₹${state.customers[name].balance}.`);
+      return true;
+    }
+
+    function executeCommand(rawText, extraChannel = "") {
+      const text = (rawText || "").trim();
+      if (!text) return;
+      const lower = text.toLowerCase();
+
+      clearCommandInputs();
+
+      if (/\b(remind|reminder|yaad\s*dilana|batao)\b/i.test(lower)) {
+        const secMatch = text.match(/(\d+)\s*(?:sec|secs|second|seconds|min|mins|minute|minutes)/i);
+        let delaySec = 30;
+        if (secMatch) {
+          const val = Number(secMatch[1]);
+          delaySec = /min/i.test(secMatch[0]) ? val * 60 : val;
+        }
+        const target = extractTargetName(text);
+        scheduleReminder(target, delaySec, text, extraChannel);
+        return;
+      }
+
+      if (/\b(delete|remove|mitao|hatao)\b/i.test(lower)) {
+        const target = extractTargetName(text);
+        if (target) {
+          deleteCustomerAccount(target);
+          return;
+        }
+      }
+
+      const createMatch =
+        text.match(/(?:create|make|new|open)\s+(?:an?\s+)?(?:account|khata)\s+(?:for\s+)?([a-zA-Z]+)/i) ||
+        text.match(/([a-zA-Z]+)\s+(?:ka|ke|ki)?\s*(?:account|khata)\s+(?:banao|bana\s*do|kholo)/i);
+
+      if (createMatch) {
+        const targetName = normalizeName(createMatch[1]);
+        if (targetName) {
+          createAccount(targetName, 0, extraChannel);
+          return;
+        }
+      }
+
+      let actionType = globalMode;
+      if (/\b(subtract|minus|less|deduct|paid|wapas|kam|ghatao|katao)\b/i.test(lower)) {
+        actionType = "sub";
+      } else if (/\b(add|udhar|credit|plus|lena|diya|jodo)\b/i.test(lower)) {
+        actionType = "add";
+      }
+
+      const amtMatch = text.match(/(\d+(?:\.\d+)?)/);
+      const amount = amtMatch ? Number(amtMatch[1]) : 0;
+      const targetName = extractTargetName(text);
+
+      const itemMatch = text.match(/(?:add|subtract|minus|less|deduct)\s+([a-zA-Z]+)\s+(?:to|for|in|from)/i);
+      const detailText = itemMatch ? itemMatch[1] : (actionType === "sub" ? "Subtracted entry" : "Udhar entry");
+
+      if (targetName && amount > 0) {
+        applyAmountToSingleCustomer(targetName, amount, actionType, detailText, extraChannel);
+        return;
+      }
+
+      if (targetName && amount === 0) {
+        ensureCustomer(targetName);
+        const stamp = formatNow();
+        state.customers[targetName].logs.unshift({
+          id: Date.now() + Math.random(),
+          action: actionType,
+          amount: 0,
+          detail: detailText,
+          note: extraChannel || `Note: "${text}" (${stamp.date}, ${stamp.time})`,
+          date: stamp.date,
+          time: stamp.time
+        });
+        save();
+        speak(`Added note "${text}" to ${targetName}'s account only.`);
+        return;
+      }
+
+      state.needsReview.unshift({
+        id: Date.now(),
+        raw: text,
+        time: formatNow().time
+      });
+      save();
+      speak("Unclear command. Sent to Needs Review Queue.");
+    }
+
+    function runTypedCommand() {
+      const cmdEl = document.getElementById("cmdInput");
+      const remEl = document.getElementById("reminderInput");
+      executeCommand(cmdEl.value, remEl.value);
+    }
+
+    function quickAdjust(name) {
+      const amtInput = document.getElementById("quickAmt_" + name);
+      const remInput = document.getElementById("quickRem_" + name);
+      const val = Number(amtInput.value);
+      if (!val || val <= 0) {
+        showToast("Enter an amount greater than 0");
+        return;
+      }
+      const mode = accountModes[name] || globalMode;
+      applyAmountToSingleCustomer(name, val, mode, mode === "sub" ? "Quick subtract" : "Quick udhar", remInput.value);
+      amtInput.value = "";
+      remInput.value = "";
+    }
+
+    function settleAccount(name) {
+      requestPin(
+        `Settle ${name}'s Balance`,
+        `Enter your hidden PIN to mark ${name}'s balance as ₹0.`,
+        () => {
+          const stamp = formatNow();
+          state.customers[name].balance = 0;
+          state.customers[name].logs.unshift({
+            id: Date.now() + Math.random(),
+            action: "settled",
+            amount: 0,
+            detail: "Account settled with PIN",
+            note: `Settled on ${stamp.date} at ${stamp.time}`,
+            date: stamp.date,
+            time: stamp.time
+          });
+          save();
+          speak(`Settled ${name}'s account to ₹0.`);
+        }
+      );
+    }
+
+    function confirmReview(id) {
+      const item = state.needsReview.find(r => r.id === id);
+      if (!item) return;
+      state.needsReview = state.needsReview.filter(r => r.id !== id);
+      save();
+      executeCommand(item.raw);
+    }
+
+    function discardReview(id) {
+      state.needsReview = state.needsReview.filter(r => r.id !== id);
+      save();
+      showToast("Removed from review queue");
+    }
+
+    function renderRemindersSection() {
+      const remView = document.getElementById("remindersView");
+      if (!state.reminders.length) {
+        remView.innerHTML = '<p style="color: var(--muted);">No timed reminders set yet.</p>';
+        return;
+      }
+
+      const now = Date.now();
+      remView.innerHTML = state.reminders.map(r => {
+        const leftSec = Math.max(0, Math.ceil((r.triggerAt - now) / 1000));
+        const safeId = String(r.id).replace(/[^a-zA-Z0-9_]/g, "_");
+        const staged = pendingReminderConfirm[r.id];
+
+        return `
+          <div class="log-item ${r.triggered ? "alert-fired" : ""}" style="margin-bottom: 12px;" data-rem-id="${r.id}" data-trigger-at="${r.triggerAt}">
+            <div class="log-top">
+              <span>⏰ ${r.alertText}</span>
+              <span class="rem-timer-label">${r.triggered ? "🔔 Triggered" : "⏳ " + leftSec + "s left"}</span>
+            </div>
+            <div class="log-meta">Set on ${r.createdDate} at ${r.createdTime}</div>
+            ${r.dispatchedLog ? `<div class="reminder-tag">✅ ${r.dispatchedLog}</div>` : ""}
+
+            <div class="quick-row" style="margin-top: 6px;">
+              <input id="remEmail_${safeId}" type="email" value="${staged ? staged.email : ""}" placeholder="Email ID (e.g. name@mail.com)" />
+              <button type="button" class="btn btn-ghost" style="padding: 8px 10px; font-size: 0.78rem;" onclick="listenForContactInput('${r.id}', 'email')">🎤 Email</button>
+              <input id="remPhone_${safeId}" type="tel" value="${staged ? staged.phone : ""}" placeholder="Phone No. for SMS (e.g. +9198...)" />
+              <button type="button" class="btn btn-ghost" style="padding: 8px 10px; font-size: 0.78rem;" onclick="listenForContactInput('${r.id}', 'phone')">🎤 Phone</button>
+              <button type="button" class="btn btn-blue" style="padding: 8px 12px; font-size: 0.8rem;" onclick="stageReminderContact('${r.id}')">Review & Confirm</button>
+            </div>
+
+            ${staged ? `
+              <div style="margin-top: 8px; padding: 10px 12px; border-radius: 10px; background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.4);">
+                <div style="font-size: 0.82rem; font-weight: 700; margin-bottom: 6px;">
+                  Confirm Reminder Details?
+                  ${staged.email ? `<br/>• Email: ${staged.email}` : ""}
+                  ${staged.phone ? `<br/>• SMS Phone: ${staged.phone}` : ""}
+                </div>
+                <div style="display: flex; gap: 8px;">
+                  <button type="button" class="btn btn-green" style="padding: 6px 12px; font-size: 0.78rem;" onclick="confirmAndSendReminder('${r.id}')">Confirm & Send</button>
+                  <button type="button" class="btn btn-ghost" style="padding: 6px 12px; font-size: 0.78rem;" onclick="cancelStagedReminder('${r.id}')">Edit / Cancel</button>
+                </div>
+              </div>
+            ` : ""}
+          </div>
+        `;
+      }).join("");
+    }
+
+    function updateCountdownLabelsOnly() {
+      const now = Date.now();
+      document.querySelectorAll("#remindersView [data-rem-id]").forEach(card => {
+        const trig = Number(card.getAttribute("data-trigger-at") || 0);
+        const label = card.querySelector(".rem-timer-label");
+        if (!label) return;
+        if (now >= trig) {
+          label.textContent = "🔔 Triggered";
+          card.classList.add("alert-fired");
+        } else {
+          const left = Math.max(0, Math.ceil((trig - now) / 1000));
+          label.textContent = "⏳ " + left + "s left";
+        }
+      });
+    }
+
+    function render() {
+      const names = Object.keys(state.customers);
+      let totalUdhar = 0;
+      names.forEach(n => {
+        totalUdhar += Number(state.customers[n].balance || 0);
+        if (!accountModes[n]) accountModes[n] = globalMode;
+      });
+
+      const pendingRemCount = state.reminders.filter(r => !r.triggered).length;
+      document.getElementById("totalUdharStat").textContent = "Total Udhar: ₹" + totalUdhar;
+      document.getElementById("accountCountStat").textContent = "Accounts: " + names.length;
+      document.getElementById("reviewBadge").textContent = state.needsReview.length;
+      document.getElementById("activeRemCount").textContent = pendingRemCount;
+
+      const revEl = document.getElementById("reviewList");
+      if (!state.needsReview.length) {
+        revEl.innerHTML = '<p style="color: var(--muted); font-size: 0.9rem;">No items pending review.</p>';
+      } else {
+        revEl.innerHTML = state.needsReview.map(r => `
+          <div class="review-item">
+            <div>
+              <div style="font-weight: 700;">${r.raw}</div>
+              <div style="font-size: 0.76rem; color: var(--muted);">Added at ${r.time}</div>
+            </div>
+            <div style="display: flex; gap: 6px;">
+              <button class="btn btn-green" style="padding: 7px 11px; font-size: 0.8rem;" onclick="confirmReview(${r.id})">Confirm</button>
+              <button class="btn btn-red" style="padding: 7px 11px; font-size: 0.8rem;" onclick="discardReview(${r.id})">Discard</button>
+            </div>
+          </div>
+        `).join("");
+      }
+
+      const accGrid = document.getElementById("accountsView");
+      if (!names.length) {
+        accGrid.innerHTML = '<p style="color: var(--muted);">No customer accounts yet. Create one on the left.</p>';
+      } else {
+        accGrid.innerHTML = names.map(name => {
+          const cust = state.customers[name];
+          const mode = accountModes[name] || "add";
+          const logsHtml = (cust.logs || []).slice(0, 5).map(l => {
+            const sign = l.action === "sub" ? "-" : (l.action === "add" ? "+" : "");
+            return `
+              <div class="log-item">
+                <div class="log-top">
+                  <span>${l.detail}</span>
+                  <span>${l.amount > 0 ? sign + "₹" + l.amount : ""}</span>
+                </div>
+                <div class="log-meta">${l.date} • ${l.time}</div>
+                <div class="reminder-tag">📝 ${l.note || ""}</div>
+              </div>
+            `;
+          }).join("") || '<div class="log-meta">No entries yet.</div>';
+
+          return `
+            <div class="account-card">
+              <div class="account-header">
+                <span class="account-name">${name}</span>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <span class="balance-badge ${cust.balance > 0 ? "has-udhar" : ""}">₹${cust.balance}</span>
+                  <button class="btn btn-red" style="padding: 5px 9px; font-size: 0.75rem;" onclick="deleteCustomerAccount('${name}')">Delete</button>
+                </div>
+              </div>
+
+              <div class="segmented" style="width: 100%; justify-content: space-between;">
+                <button class="seg-btn ${mode === "add" ? "active-add" : ""}" style="flex: 1;" onclick="setCustomerMode('${name}', 'add')">+ Add</button>
+                <button class="seg-btn ${mode === "sub" ? "active-sub" : ""}" style="flex: 1;" onclick="setCustomerMode('${name}', 'sub')">- Subtract</button>
+              </div>
+
+              <div class="quick-row">
+                <input id="quickAmt_${name}" type="number" placeholder="₹ Amount" min="1" />
+                <input id="quickRem_${name}" type="text" placeholder="Note / detail" />
+              </div>
+
+              <div class="quick-row">
+                <button class="btn ${mode === "sub" ? "btn-red" : "btn-green"}" style="flex: 1;" onclick="quickAdjust('${name}')">
+                  ${mode === "sub" ? "Subtract from " + name : "Add to " + name}
+                </button>
+                <button class="btn btn-ghost" onclick="settleAccount('${name}')">Settle</button>
+              </div>
+
+              <div class="history-box">${logsHtml}</div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      renderRemindersSection();
+    }
+
+    const pttBtn = document.getElementById("pttBtn");
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechRec) {
+      const rec = new SpeechRec();
+      rec.lang = "en-IN";
+      rec.interimResults = false;
+
+      rec.onstart = () => {
+        pttBtn.textContent = "Listening... Speak clearly";
+        pttBtn.classList.add("listening");
+      };
+      rec.onend = () => {
+        pttBtn.textContent = "Hold to Speak (Push-to-Talk)";
+        pttBtn.classList.remove("listening");
+      };
+      rec.onresult = (e) => {
+        const spoken = e.results[0][0].transcript;
+        executeCommand(spoken, document.getElementById("reminderInput").value);
+      };
+
+      pttBtn.addEventListener("mousedown", () => rec.start());
+      pttBtn.addEventListener("mouseup", () => rec.stop());
+      pttBtn.addEventListener("touchstart", (e) => { e.preventDefault(); rec.start(); });
+      pttBtn.addEventListener("touchend", () => rec.stop());
+    } else {
+      pttBtn.textContent = "Speech API Not Supported in This Browser";
+      pttBtn.disabled = true;
+    }
+
+    document.getElementById("cmdInput").addEventListener("keypress", (e) => {
+      if (e.key === "Enter") runTypedCommand();
+    });
+
+    document.getElementById("pinModalInput").addEventListener("keypress", (e) => {
+      if (e.key === "Enter") submitPinModal();
+    });
+
+    function tick() {
+      const now = new Date();
+      document.getElementById("clockStat").textContent = now.toLocaleTimeString("en-IN", {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit"
+      });
+      triggerDueReminders();
+      updateCountdownLabelsOnly();
+    }
+
+    tick();
+    setInterval(tick, 1000);
+    render();
+  </script>
+</body>
+
+</html>
