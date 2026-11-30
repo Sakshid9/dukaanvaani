@@ -307,6 +307,11 @@
       color: #fff;
     }
 
+    .seg-btn.active-lang {
+      background: var(--blue);
+      color: #061322;
+    }
+
     .status-banner {
       margin-top: 14px;
       padding: 12px 14px;
@@ -530,6 +535,17 @@
       <div style="display: flex; flex-direction: column; gap: 20px;">
         <section class="panel">
           <h2>Voice & Command Console</h2>
+
+          <div class="toggle-bar" style="margin-top: 0; margin-bottom: 12px;">
+            <span style="font-size: 0.85rem; font-weight: 700;">Voice Language:</span>
+            <div class="segmented" role="group" aria-label="Voice Language">
+              <button type="button" id="langEnBtn" class="seg-btn active-lang"
+                onclick="setVoiceLanguage('en-IN')">English</button>
+              <button type="button" id="langHiBtn" class="seg-btn" onclick="setVoiceLanguage('hi-IN')">हिंदी
+                (Hindi)</button>
+            </div>
+          </div>
+
           <button id="pttBtn" class="btn btn-voice">Hold to Speak (Push-to-Talk)</button>
 
           <div class="toggle-bar">
@@ -618,6 +634,7 @@
 
     let globalMode = "add";
     let activeTab = "accounts";
+    let voiceLang = "en-IN";
     const accountModes = {};
     const pendingReminderConfirm = {};
     let pendingPinCallback = null;
@@ -657,15 +674,46 @@
       el._t = setTimeout(() => el.classList.remove("show"), 3200);
     }
 
+    function pickVoiceForLang(langCode) {
+      if (!("speechSynthesis" in window)) return null;
+      const voices = window.speechSynthesis.getVoices() || [];
+      const prefix = langCode.split("-")[0].toLowerCase();
+      return (
+        voices.find((v) => v.lang && v.lang.toLowerCase() === langCode.toLowerCase()) ||
+        voices.find((v) => v.lang && v.lang.toLowerCase().startsWith(prefix)) ||
+        null
+      );
+    }
+
     function speak(msg) {
       document.getElementById("statusBox").textContent = "Assistant: " + msg;
       showToast(msg);
       if ("speechSynthesis" in window) {
         window.speechSynthesis.cancel();
         const u = new SpeechSynthesisUtterance(msg);
-        u.lang = "en-IN";
+        u.lang = voiceLang;
+        const matched = pickVoiceForLang(voiceLang);
+        if (matched) u.voice = matched;
         window.speechSynthesis.speak(u);
       }
+    }
+
+    function setVoiceLanguage(langCode) {
+      voiceLang = langCode === "hi-IN" ? "hi-IN" : "en-IN";
+      const enBtn = document.getElementById("langEnBtn");
+      const hiBtn = document.getElementById("langHiBtn");
+      if (enBtn && hiBtn) {
+        enBtn.className = "seg-btn" + (voiceLang === "en-IN" ? " active-lang" : "");
+        hiBtn.className = "seg-btn" + (voiceLang === "hi-IN" ? " active-lang" : "");
+      }
+      if (typeof pttRec !== "undefined" && pttRec) {
+        pttRec.lang = voiceLang;
+      }
+      speak(
+        voiceLang === "hi-IN"
+          ? "अब हिंदी वॉइस मोड चालू है। बोलने और सुनने की भाषा हिंदी कर दी गई है।"
+          : "English voice mode is now active for speaking and listening."
+      );
     }
 
     function formatNow() {
@@ -795,7 +843,6 @@
       delete pendingReminderConfirm[id];
       save();
 
-      // Clear email & phone text boxes immediately after confirmation
       const safeId = String(id).replace(/[^a-zA-Z0-9_]/g, "_");
       const emailEl = document.getElementById("remEmail_" + safeId);
       const phoneEl = document.getElementById("remPhone_" + safeId);
@@ -821,7 +868,7 @@
       if (!targetInput) return;
 
       const rec = new SpeechRec();
-      rec.lang = "en-IN";
+      rec.lang = voiceLang;
       rec.interimResults = false;
       showToast(`Listening for ${fieldKind === "email" ? "Email ID" : "Phone No."}...`);
 
@@ -1342,31 +1389,37 @@
 
     const pttBtn = document.getElementById("pttBtn");
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (SpeechRec) {
-      const rec = new SpeechRec();
-      rec.lang = "en-IN";
-      rec.interimResults = false;
+    const pttRec = SpeechRec ? new SpeechRec() : null;
 
-      rec.onstart = () => {
+    if (pttRec) {
+      pttRec.lang = voiceLang;
+      pttRec.interimResults = false;
+
+      pttRec.onstart = () => {
+        pttRec.lang = voiceLang;
         pttBtn.textContent = "Listening... Speak clearly";
         pttBtn.classList.add("listening");
       };
-      rec.onend = () => {
+      pttRec.onend = () => {
         pttBtn.textContent = "Hold to Speak (Push-to-Talk)";
         pttBtn.classList.remove("listening");
       };
-      rec.onresult = (e) => {
+      pttRec.onresult = (e) => {
         const spoken = e.results[0][0].transcript;
         executeCommand(spoken, document.getElementById("reminderInput").value);
       };
 
-      pttBtn.addEventListener("mousedown", () => rec.start());
-      pttBtn.addEventListener("mouseup", () => rec.stop());
-      pttBtn.addEventListener("touchstart", (e) => { e.preventDefault(); rec.start(); });
-      pttBtn.addEventListener("touchend", () => rec.stop());
+      pttBtn.addEventListener("mousedown", () => pttRec.start());
+      pttBtn.addEventListener("mouseup", () => pttRec.stop());
+      pttBtn.addEventListener("touchstart", (e) => { e.preventDefault(); pttRec.start(); });
+      pttBtn.addEventListener("touchend", () => pttRec.stop());
     } else {
       pttBtn.textContent = "Speech API Not Supported in This Browser";
       pttBtn.disabled = true;
+    }
+
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.onvoiceschanged = () => pickVoiceForLang(voiceLang);
     }
 
     document.getElementById("cmdInput").addEventListener("keypress", (e) => {
